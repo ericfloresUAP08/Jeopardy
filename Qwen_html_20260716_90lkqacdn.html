@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeopardy - Cultura Digital: Hardware y Software</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body {
+    background: linear-gradient(135deg, #0a0e27 0%, #1a1f4e 50%, #0a0e27 100%);
+    min-height: 100vh;
+    color: #fff;
+    padding: 15px;
+    overflow-x: hidden;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    padding: 20px 10px;
+    background: linear-gradient(90deg, #1e3a8a, #3b82f6, #1e3a8a);
+    border-radius: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(59,130,246,0.3);
+    border: 2px solid #fbbf24;
+  }
+  header h1 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    color: #fbbf24;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    letter-spacing: 2px;
+  }
+  header p {
+    margin-top: 8px;
+    font-size: clamp(0.85rem, 2vw, 1rem);
+    color: #e0e7ff;
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    padding: 12px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid rgba(251,191,36,0.3);
+    transition: transform 0.3s;
+  }
+  .stat-box:hover { transform: translateY(-3px); }
+  .stat-label {
+    font-size: 0.75rem;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stat-value {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #fbbf24;
+    margin-top: 4px;
+  }
+
+  .progress-container {
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    height: 14px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    border: 1px solid rgba(251,191,36,0.3);
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399, #fbbf24);
+    width: 0%;
+    transition: width 0.5s ease;
+    border-radius: 20px;
+    box-shadow: 0 0 10px rgba(251,191,36,0.5);
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .category-header {
+    background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+    padding: 15px 8px;
+    text-align: center;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: clamp(0.7rem, 1.8vw, 0.95rem);
+    color: #fbbf24;
+    border: 2px solid #fbbf24;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .cell {
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+    aspect-ratio: 1.3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: clamp(1rem, 3vw, 1.8rem);
+    font-weight: bold;
+    color: #fbbf24;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    min-height: 60px;
+  }
+  .cell:hover:not(.answered) {
+    transform: scale(1.05);
+    border-color: #fbbf24;
+    box-shadow: 0 0 20px rgba(251,191,36,0.6);
+  }
+  .cell.answered {
+    background: rgba(30,58,138,0.3);
+    color: rgba(255,255,255,0.2);
+    cursor: not-allowed;
+    border-color: transparent;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 15px;
+    animation: fadeIn 0.3s;
+  }
+  .modal-overlay.active { display: flex; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  @keyframes slideUp { from {transform: translateY(30px); opacity:0;} to {transform: translateY(0); opacity:1;} }
+
+  .modal {
+    background: linear-gradient(135deg, #1e3a8a, #1a1f4e);
+    border-radius: 20px;
+    padding: 25px;
+    max-width: 600px;
+    width: 100%;
+    border: 3px solid #fbbf24;
+    box-shadow: 0 20px 60px rgba(251,191,36,0.3);
+    animation: slideUp 0.4s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(251,191,36,0.3);
+  }
+  .modal-category {
+    font-size: 0.85rem;
+    color: #93c5fd;
+    text-transform: uppercase;
+  }
+  .modal-points {
+    background: #fbbf24;
+    color: #1a1f4e;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 0.9rem;
+  }
+  .question-text {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+  .options { display: grid; gap: 10px; }
+  .option {
+    background: rgba(255,255,255,0.08);
+    padding: 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.2);
+    transition: all 0.25s;
+    font-size: clamp(0.9rem, 2vw, 1rem);
+    text-align: left;
+    color: #fff;
+  }
+  .option:hover:not(.disabled) {
+    background: rgba(251,191,36,0.15);
+    border-color: #fbbf24;
+    transform: translateX(5px);
+  }
+  .option.correct {
+    background: rgba(16,185,129,0.3);
+    border-color: #10b981;
+    animation: pulse 0.5s;
+  }
+  .option.wrong {
+    background: rgba(239,68,68,0.3);
+    border-color: #ef4444;
+  }
+  .option.disabled { cursor: not-allowed; }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .feedback {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: bold;
+    display: none;
+  }
+  .feedback.show { display: block; animation: slideUp 0.3s; }
+  .feedback.correct { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .feedback.wrong { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+  .btn {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1a1f4e;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 1rem;
+    margin-top: 15px;
+    width: 100%;
+    transition: transform 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(251,191,36,0.4); }
+
+  /* Final screen */
+  .final-screen {
+    text-align: center;
+    padding: 20px;
+  }
+  .final-screen h2 {
+    color: #fbbf24;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    margin-bottom: 15px;
+  }
+  .final-score {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    color: #10b981;
+    font-weight: bold;
+    margin: 15px 0;
+    text-shadow: 0 0 20px rgba(16,185,129,0.5);
+  }
+  .final-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .final-stat {
+    background: rgba(255,255,255,0.08);
+    padding: 12px;
+    border-radius: 10px;
+  }
+  .medal { font-size: 3rem; margin: 10px 0; }
+
+  @media (max-width: 600px) {
+    .board { gap: 5px; }
+    .category-header { min-height: 60px; padding: 8px 4px; }
+    .cell { min-height: 50px; }
+    .modal { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎮 JEOPARDY: CULTURA DIGITAL</h1>
+    <p>Hardware, Software y su Evolución a lo largo del Tiempo</p>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-box">
+      <div class="stat-label">⏱️ Tiempo</div>
+      <div class="stat-value" id="timer">00:00</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">💰 Puntaje</div>
+      <div class="stat-value" id="score">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">✅ Correctas</div>
+      <div class="stat-value" id="correct">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">📊 Progreso</div>
+      <div class="stat-value" id="progress-text">0 / 25</div>
+    </div>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <div class="board" id="board"></div>
+</div>
+
+<!-- Modal de pregunta -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-category" id="modal-category">Categoría</div>
+      <div class="modal-points" id="modal-points">$100</div>
+    </div>
+    <div class="question-text" id="question-text">Pregunta...</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn" id="continue-btn" style="display:none;">Continuar ▶</button>
+  </div>
+</div>
+
+<!-- Pantalla final -->
+<div class="modal-overlay" id="final-modal">
+  <div class="modal">
+    <div class="final-screen">
+      <div class="medal" id="medal">🏆</div>
+      <h2>¡Juego Terminado!</h2>
+      <div class="final-score" id="final-score">$0</div>
+      <div class="final-stats">
+        <div class="final-stat">
+          <div class="stat-label">⏱️ Tiempo</div>
+          <div class="stat-value" id="final-time">00:00</div>
+        </div>
+        <div class="final-stat">
+          <div class="stat-label">✅ Correctas</div>
+          <div class="stat-value" id="final-correct">0/25</div>
+        </div>
+        <div class="final-stat">
+          <div class="stat-label">🎯 Precisión</div>
+          <div class="stat-value" id="final-accuracy">0%</div>
+        </div>
+      </div>
+      <p id="final-message" style="margin-bottom:15px; color:#e0e7ff;"></p>
+      <button class="btn" onclick="location.reload()">🔄 Jugar de nuevo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const categories = [
+  "HARDWARE",
+  "SOFTWARE",
+  "EVOLUCIÓN",
+  "COMPONENTES",
+  "INTERACCIÓN"
+];
+
+const questions = {
+  0: [ // HARDWARE
+    {q:"¿Cuál de los siguientes es un ejemplo de hardware?", opts:["Windows 10","Teclado","Excel","Android"], correct:1},
+    {q:"El hardware se define como:", opts:["Programas del computador","Elementos físicos de un dispositivo","Instrucciones lógicas","Sistemas operativos"], correct:1},
+    {q:"¿Cuál NO es hardware?", opts:["Monitor","Mouse","Linux","Impresora"], correct:2},
+    {q:"Un dispositivo de entrada permite:", opts:["Mostrar información al usuario","Introducir datos al computador","Almacenar información permanentemente","Enfriar el procesador"], correct:1},
+    {q:"¿Cuál es un dispositivo de salida?", opts:["Escáner","Micrófono","Monitor","Teclado"], correct:2}
+  ],
+  1: [ // SOFTWARE
+    {q:"El software se refiere a:", opts:["Partes físicas","Programas, instrucciones y reglas","Cables internos","Periféricos"], correct:1},
+    {q:"¿Cuál es un sistema operativo?", opts:["Word","Windows","Chrome","Photoshop"], correct:1},
+    {q:"Un software de aplicación sirve para:", opts:["Controlar el hardware","Realizar tareas específicas del usuario","Encender el computador","Conectar a internet"], correct:1},
+    {q:"¿Cuál es software libre?", opts:["Windows","Linux","macOS","iOS"], correct:1},
+    {q:"Un driver es un software que:", opts:["Edita videos","Permite al SO comunicarse con el hardware","Navega en internet","Diseña planos"], correct:1}
+  ],
+  2: [ // EVOLUCIÓN
+    {q:"La primera generación de computadoras (1940-1956) usaba:", opts:["Transistores","Tubos de vacío","Circuitos integrados","Microprocesadores"], correct:1},
+    {q:"Los transistores caracterizaron la:", opts:["Primera generación","Segunda generación","Tercera generación","Cuarta generación"], correct:1},
+    {q:"Los circuitos integrados aparecieron en la:", opts:["Primera generación","Segunda generación","Tercera generación","Quinta generación"], correct:2},
+    {q:"El microprocesador dio inicio a la:", opts:["Segunda generación","Tercera generación","Cuarta generación","Quinta generación"], correct:2},
+    {q:"La evolución del hardware ha permitido que los dispositivos sean:", opts:["Más grandes y lentos","Más pequeños, rápidos y accesibles","Exclusivos para empresas","Imposibles de reparar"], correct:1}
+  ],
+  3: [ // COMPONENTES
+    {q:"El cerebro del computador es:", opts:["La RAM","El CPU o procesador","El disco duro","La tarjeta de red"], correct:1},
+    {q:"La RAM es una memoria:", opts:["Permanente","Volátil y de acceso rápido","Solo de lectura","Externa"], correct:1},
+    {q:"¿Qué componente almacena datos de forma permanente?", opts:["RAM","CPU","Disco duro o SSD","Caché"], correct:2},
+    {q:"La placa base o motherboard:", opts:["Muestra imágenes","Conecta todos los componentes","Enfría el equipo","Almacena archivos"], correct:1},
+    {q:"La GPU se encarga principalmente de:", opts:["Procesar texto","Procesar gráficos e imágenes","Almacenar datos","Conectar a WiFi"], correct:1}
+  ],
+  4: [ // INTERACCIÓN H-S
+    {q:"La relación entre hardware y software es:", opts:["Independiente","De interdependencia: se necesitan mutuamente","Solo el software es importante","Solo el hardware funciona solo"], correct:1},
+    {q:"Sin software, el hardware:", opts:["Funciona mejor","No puede realizar tareas útiles","Se daña","Se reinicia"], correct:1},
+    {q:"Sin hardware, el software:", opts:["Funciona en la nube","No puede ejecutarse","Se vuelve más rápido","Se actualiza solo"], correct:1},
+    {q:"Un sistema informático completo requiere:", opts:["Solo hardware","Solo software","Hardware + Software + Usuario","Solo el usuario"], correct:2},
+    {q:"La cultura digital implica:", opts:["Solo usar redes sociales","Comprender críticamente la tecnología y su evolución","Comprar equipos caros","Memorizar marcas"], correct:1}
+  ]
+};
+
+const points = [100, 200, 300, 400, 500];
+let score = 0, correctCount = 0, answeredCount = 0;
+let startTime = null;
+let timerInterval = null;
+let timerStarted = false;
+
+// Construir tablero
+function buildBoard() {
+  const board = document.getElementById('board');
+  categories.forEach((cat, ci) => {
+    const h = document.createElement('div');
+    h.className = 'category-header';
+    h.textContent = cat;
+    board.appendChild(h);
+  });
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = '$' + points[row];
+      cell.dataset.col = col;
+      cell.dataset.row = row;
+      cell.addEventListener('click', () => openQuestion(col, row, cell));
+      board.appendChild(cell);
+    }
+  }
+}
+
+function startTimer() {
+  if (!timerStarted) {
+    timerStarted = true;
+    startTime = Date.now();
+    timerInterval = setInterval(updateTimer, 1000);
+  }
+}
+
+function openQuestion(col, row, cell) {
+  if (cell.classList.contains('answered')) return;
+  
+  // Iniciar el reloj solo en la primera interacción
+  startTimer();
+  
+  const data = questions[col][row];
+  document.getElementById('modal-category').textContent = categories[col];
+  document.getElementById('modal-points').textContent = '$' + points[row];
+  document.getElementById('question-text').textContent = data.q;
+  const optsDiv = document.getElementById('options');
+  optsDiv.innerHTML = '';
+  data.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.textContent = opt;
+    b.onclick = () => selectAnswer(i, data.correct, b);
+    optsDiv.appendChild(b);
+  });
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('continue-btn').style.display = 'none';
+  document.getElementById('modal').classList.add('active');
+  window.currentCell = cell;
+  window.currentPoints = points[row];
+}
+
+function selectAnswer(selected, correct, btn) {
+  const allOpts = document.querySelectorAll('.option');
+  allOpts.forEach(o => { o.classList.add('disabled'); o.onclick = null; });
+  const fb = document.getElementById('feedback');
+  if (selected === correct) {
+    btn.classList.add('correct');
+    score += window.currentPoints;
+    correctCount++;
+    fb.textContent = '✅ ¡Correcto! +' + window.currentPoints + ' puntos';
+    fb.className = 'feedback correct show';
+  } else {
+    btn.classList.add('wrong');
+    allOpts[correct].classList.add('correct');
+    score = Math.max(0, score - Math.floor(window.currentPoints/2));
+    fb.textContent = '❌ Incorrecto. La respuesta correcta está resaltada.';
+    fb.className = 'feedback wrong show';
+  }
+  window.currentCell.classList.add('answered');
+  answeredCount++;
+  updateStats();
+  document.getElementById('continue-btn').style.display = 'block';
+}
+
+document.getElementById('continue-btn').onclick = () => {
+  document.getElementById('modal').classList.remove('active');
+  if (answeredCount === 25) endGame();
+};
+
+function updateStats() {
+  document.getElementById('score').textContent = '$' + score;
+  document.getElementById('correct').textContent = correctCount;
+  document.getElementById('progress-text').textContent = answeredCount + ' / 25';
+  document.getElementById('progress-bar').style.width = (answeredCount/25*100) + '%';
+}
+
+function updateTimer() {
+  if (!startTime) return;
+  const elapsed = Math.floor((Date.now() - startTime)/1000);
+  const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+  const s = String(elapsed%60).padStart(2,'0');
+  document.getElementById('timer').textContent = m+':'+s;
+}
+
+function endGame() {
+  clearInterval(timerInterval);
+  const elapsed = Math.floor((Date.now() - startTime)/1000);
+  const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+  const s = String(elapsed%60).padStart(2,'0');
+  document.getElementById('final-score').textContent = '$' + score;
+  document.getElementById('final-time').textContent = m+':'+s;
+  document.getElementById('final-correct').textContent = correctCount + '/25';
+  const acc = Math.round(correctCount/25*100);
+  document.getElementById('final-accuracy').textContent = acc + '%';
+  let medal = '🏆', msg = '';
+  if (acc >= 90) { msg = '¡Excelente! Dominas la cultura digital.'; medal = '🥇'; }
+  else if (acc >= 70) { msg = '¡Muy bien! Tienes sólidos conocimientos.'; medal = '🥈'; }
+  else if (acc >= 50) { msg = 'Buen trabajo, sigue aprendiendo.'; medal = '🥉'; }
+  else { msg = '¡No te rindas! Repasa los conceptos e intenta de nuevo.'; medal = '📚'; }
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('final-message').textContent = msg;
+  document.getElementById('final-modal').classList.add('active');
+}
+
+buildBoard();
+</script>
+</body>
+</html>
